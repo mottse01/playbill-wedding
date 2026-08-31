@@ -1,5 +1,13 @@
 # Playbill Wedding Site
 
+This repository builds two pages from one Vite project:
+
+- **`/`** — the wedding site (`index.html`, `src/`).
+- **`/sightread.html`** — **Prima Vista**, a piano sight-reading trainer
+  (`src/sightread/`). See [`src/sightread/README.md`](src/sightread/README.md)
+  for its architecture and [`COMPETITIVE-ANALYSIS.md`](COMPETITIVE-ANALYSIS.md)
+  for the research it was built from.
+
 ## Development
 
 - `npm run dev` starts the local Vite server.
