@@ -155,7 +155,7 @@ export default function PracticeView({
 
   const handleNoteOn = useCallback((midiNote) => {
     setHeld((prev) => new Set(prev).add(midiNote));
-    if (settings.keySound !== false) playPianoNote(now(), midiNote, 0.6, 0.22);
+    if (settings.keySound !== false) playPianoNote(now(), midiNote, 0.6, 0.42);
     const grader = graderRef.current;
     if (!grader || (phaseRef.current !== 'playing' && phaseRef.current !== 'countin')) return;
     grader.noteOn(midiNote, now());
