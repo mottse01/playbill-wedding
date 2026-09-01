@@ -24,6 +24,7 @@ core/
   engrave.js     score -> positioned drawing primitives (layout only)
   grader.js      note matching, scoring, per-skill attribution
   adaptive.js    skill ratings, promotion, weakness-targeted parameters
+  curtain.js     look-ahead curtain modes and their tick offsets
   levels.js      the 20-level graded path
   audio.js       WebAudio metronome, count-in, reference playback
   midi.js        Web MIDI input
@@ -53,3 +54,11 @@ components/
   shapes, so the notation degrades gracefully if the font is unavailable.
 - **Timing uses the audio clock**, not `performance.now()` and not MIDI
   timestamps, so playback, metronome and grading all share one time base.
+- **Three kinds of take are scored differently**, because they measure
+  different things. A first read of new music is the real sight-reading
+  measurement and the only one that can advance a level. A replay is
+  contaminated by familiarity, so it moves the skill map at half weight and
+  never promotes — `seenSeeds` on the profile catches replays that arrive via a
+  reload or a shared link, not just via the "try again" button. A curtain take
+  is measuring reading fluency, not note knowledge, so it is kept out of the
+  skill map entirely and tracked under `profile.lookAhead` instead.

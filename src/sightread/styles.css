@@ -181,6 +181,8 @@ body {
 .sr-articulation { fill: #14161c; font-size: 2.2px; font-weight: 700; font-family: Inter, sans-serif; }
 .sr-tuplet { fill: #14161c; font-size: 1.5px; font-style: italic; font-family: Georgia, serif; }
 .sr-playhead { fill: var(--accent); opacity: 0.28; }
+.sr-curtain rect { fill: #e7e4da; }
+.sr-curtain-edge { stroke: var(--accent); stroke-width: 0.16; opacity: 0.75; }
 
 /* ---------- transport ---------- */
 
@@ -307,6 +309,16 @@ body {
 }
 .sr-heat-name { display: block; font-weight: 600; font-size: 13px; }
 .sr-heat-val { display: block; font-size: 11px; opacity: 0.85; }
+
+.sr-lookahead { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.sr-look { background: var(--bg); border-radius: 10px; padding: 12px 14px; }
+.sr-look.is-untried { opacity: 0.55; }
+.sr-look-label { font-size: 12px; color: var(--ink-soft); }
+.sr-look-score { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+.sr-look-detail { font-size: 11.5px; color: var(--ink-faint); }
+
+.sr-result-note { flex-basis: 100%; margin: 4px 0 0; font-size: 12.5px; color: var(--ink-faint); }
+.sr-field--select select { min-width: 150px; }
 
 .sr-sparkline { width: 100%; height: 90px; }
 .sr-spark-line { fill: none; stroke: var(--accent); stroke-width: 1.2; vector-effect: non-scaling-stroke; }

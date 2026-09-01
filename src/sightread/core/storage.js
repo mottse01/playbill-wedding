@@ -46,6 +46,8 @@ export const DEFAULT_SETTINGS = {
   colourNotes: true,
   toleranceScale: 1,
   scale: 9,
+  // Look-ahead curtain: see CURTAIN_MODES in PracticeView.
+  curtain: 'off',
 };
 
 export function loadSettings() {

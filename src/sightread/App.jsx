@@ -90,13 +90,15 @@ export default function App() {
     else setParams({ ...params, seed: randomSeed() });
   }, [nextFromLevel, params]);
 
-  const handleResult = useCallback(({ summary, elapsedSec }) => {
+  const handleResult = useCallback(({ summary, elapsedSec, takeIndex, curtain }) => {
     setProfile((prev) => {
       const { profile: next, promoted, demoted } = applyResult(prev, {
         level: params.level || null,
         summary,
         seed: score.seed,
         elapsedSec,
+        takeIndex,
+        curtain,
         meta: { pitches: summary.pitches },
       });
       if (promoted) setToast({ kind: 'up', text: `Level ${next.level} unlocked — ${levelById(next.level).name}` });

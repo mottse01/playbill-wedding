@@ -388,7 +388,17 @@ export function engrave(score, opts = {}) {
       }
     });
 
-    out.push({ index: si, y: yOffset, height: systemHeight, elements: els });
+    out.push({
+      index: si,
+      y: yOffset,
+      height: systemHeight,
+      // Where the music starts, i.e. right of the clef and key signature.
+      musicX: header + 0.6,
+      // Vertical band to mask: the whole staff block plus its padding.
+      bandY: yOffset - pad.top,
+      bandHeight: systemHeight,
+      elements: els,
+    });
   });
 
   // Ties between split notes and slurs from the generator.
@@ -396,7 +406,15 @@ export function engrave(score, opts = {}) {
   if (score.slurs && score.slurs.length) addSlurs(out, score, noteIndex);
 
   const height = systems.length * systemHeight + (systems.length - 1) * SYSTEM_GAP;
-  return { systems: out, width: widthSpaces, height, scale, tickMap: tickMap.sort((a, b) => a.tick - b.tick), noteIndex, grand };
+  return {
+    systems: out,
+    width: widthSpaces,
+    height,
+    scale,
+    tickMap: tickMap.sort((a, b) => a.tick - b.tick),
+    noteIndex,
+    grand,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -566,4 +584,34 @@ export function playheadAt(layout, tick) {
   }
   const last = map[map.length - 1];
   return { ...last, height: layout.grand ? 16 : 7 };
+}
+
+/**
+ * Geometry for the look-ahead curtain: the rectangles that hide everything
+ * already passed. This is the index card a teacher slides over the bar you are
+ * playing — if you have not read ahead, you cannot play it.
+ *
+ * The curtain's edge sits at `edgeTick`; everything before it is covered.
+ * Returns `{ rects, edge }`, where `edge` is the visible boundary line.
+ */
+export function curtainAt(layout, edgeTick) {
+  const pos = playheadAt(layout, edgeTick);
+  if (!pos) return null;
+  const rects = [];
+  let edge = null;
+
+  for (const sys of layout.systems) {
+    // The brace and clef stay visible on every system, so the curtain reads as
+    // a card laid over the music rather than a rendering fault.
+    const from = sys.musicX;
+    if (sys.index < pos.system) {
+      // A system entirely behind the curtain: cover the rest of it.
+      rects.push({ x: from, y: sys.bandY, w: layout.width - from, h: sys.bandHeight });
+    } else if (sys.index === pos.system) {
+      const to = Math.max(from, pos.x);
+      if (to > from) rects.push({ x: from, y: sys.bandY, w: to - from, h: sys.bandHeight });
+      edge = { x: to, y: sys.bandY, h: sys.bandHeight };
+    }
+  }
+  return { rects, edge };
 }

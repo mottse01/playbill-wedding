@@ -207,7 +207,7 @@ const ORDER = {
   measureNumber: 5, beam: 6, stem: 6, flag: 6, tie: 7, slur: 7, rest: 8, note: 9,
 };
 
-export default function Staff({ layout, noteStates, playhead, className }) {
+export default function Staff({ layout, noteStates, playhead, curtain, className }) {
   const sorted = useMemo(
     () => layout.systems.map((sys) => [...sys.elements].sort((a, b) => (ORDER[a.t] ?? 5) - (ORDER[b.t] ?? 5))),
     [layout],
@@ -240,6 +240,20 @@ export default function Staff({ layout, noteStates, playhead, className }) {
           ))}
         </g>
       ))}
+      {curtain && (
+        <g className="sr-curtain" aria-hidden="true">
+          {curtain.rects.map((r, i) => (
+            <rect key={i} x={r.x} y={r.y} width={r.w} height={r.h} />
+          ))}
+          {curtain.edge && (
+            <line
+              className="sr-curtain-edge"
+              x1={curtain.edge.x} y1={curtain.edge.y}
+              x2={curtain.edge.x} y2={curtain.edge.y + curtain.edge.h}
+            />
+          )}
+        </g>
+      )}
     </svg>
   );
 }

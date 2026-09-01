@@ -31,6 +31,19 @@ const ROWS = [
     us_win: true,
   },
   {
+    feature: 'Does it make you read ahead of your hands?',
+    srf: 'No — the page just sits there',
+    tree: 'Keeps the music moving, but every note stays visible',
+    us: 'A curtain hides the music as you reach it, up to a full bar ahead',
+    us_win: true,
+  },
+  {
+    feature: 'Does a replay count as sight-reading?',
+    srf: 'No scoring at all, so the question does not arise',
+    tree: 'Repeat practice on a piece is the point',
+    us: 'No — replays are flagged and cannot advance your level',
+  },
+  {
     feature: 'Does it tell you which skill is failing?',
     srf: 'No',
     tree: 'Shows where you went wrong in the piece',

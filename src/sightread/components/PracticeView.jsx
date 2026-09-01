@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Staff from './Staff.jsx';
 import Keyboard from './Keyboard.jsx';
-import { engrave, playheadAt } from '../core/engrave.js';
+import { curtainAt, engrave, playheadAt } from '../core/engrave.js';
 import { createGrader } from '../core/grader.js';
 import { TPQ, keyLabel } from '../core/theory.js';
 import { audioContext, now, playPianoNote, scheduleCountIn, startPlayback } from '../core/audio.js';
 import { seedToCode } from '../core/rng.js';
+import { CURTAIN_MODES, curtainMode, curtainOffsetTicks } from '../core/curtain.js';
 
 /**
  * One take of one exercise. App remounts this whenever the exercise changes,
@@ -32,6 +33,7 @@ export default function PracticeView({
   const guideRef = useRef(false);
   const playbackRef = useRef(null);
   const takeStartRef = useRef(0);
+  const takeCountRef = useRef(0);
 
   const layout = useMemo(
     () => engrave(score, { widthSpaces: 92, scale: settings.scale, showFingerings: settings.showFingerings }),
@@ -54,10 +56,15 @@ export default function PracticeView({
     if (!grader) { setPhaseBoth('idle'); return; }
     const summary = grader.finish();
     setNoteStates(grader.states());
-    setResult(summary);
+    setResult({ ...summary, takeIndex: takeCountRef.current });
     setPhaseBoth('done');
-    onResult({ summary, elapsedSec: now() - takeStartRef.current });
-  }, [onResult, stopEverything]);
+    onResult({
+      summary,
+      elapsedSec: now() - takeStartRef.current,
+      takeIndex: takeCountRef.current,
+      curtain: settings.curtain,
+    });
+  }, [onResult, settings.curtain, stopEverything]);
 
   /** Which notes are due at the playhead, for the optional keyboard guide. */
   const refreshGuide = useCallback((t) => {
@@ -108,6 +115,7 @@ export default function PracticeView({
     const startTime = scheduleCountIn(score, settings.countInBeats);
     startRef.current = startTime;
     takeStartRef.current = now();
+    takeCountRef.current += 1;
     graderRef.current = createGrader(score, { startTime, toleranceScale: settings.toleranceScale });
     modeRef.current = 'take';
     setPhaseBoth('countin');
@@ -170,6 +178,16 @@ export default function PracticeView({
     ? playheadAt(layout, tick)
     : null;
 
+  // Not during the count-in (you are meant to read the opening bar then), not
+  // during reference playback, and never once the take is over — the review is
+  // the point.
+  const curtain = useMemo(() => {
+    if (phase !== 'playing' || tick < 0) return null;
+    const offset = curtainOffsetTicks(settings.curtain, score.ts);
+    if (offset === null) return null;
+    return curtainAt(layout, tick + offset);
+  }, [phase, tick, settings.curtain, layout, score.ts]);
+
   const range = useMemo(() => {
     let lo = 127;
     let hi = 0;
@@ -206,7 +224,12 @@ export default function PracticeView({
         </div>
 
         <div className={`sr-scorearea${phase === 'countin' ? ' is-countin' : ''}`}>
-          <Staff layout={layout} noteStates={settings.colourNotes ? noteStates : null} playhead={playhead} />
+          <Staff
+            layout={layout}
+            noteStates={settings.colourNotes ? noteStates : null}
+            playhead={playhead}
+            curtain={curtain}
+          />
           {phase === 'countin' && (
             <div className="sr-countin" aria-live="polite">{countdown}</div>
           )}
@@ -252,6 +275,16 @@ export default function PracticeView({
             <input type="checkbox" checked={Boolean(settings.guideKeys)} onChange={(e) => onSettings({ guideKeys: e.target.checked })} />
             <span>Guide keys</span>
           </label>
+          <label className="sr-field sr-field--select" title={curtainMode(settings.curtain).blurb}>
+            <span>Look-ahead curtain</span>
+            <select
+              value={settings.curtain}
+              onChange={(e) => onSettings({ curtain: e.target.value })}
+              disabled={phase === 'playing'}
+            >
+              {CURTAIN_MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+            </select>
+          </label>
         </div>
       </div>
 
@@ -280,12 +313,20 @@ export default function PracticeView({
         />
       )}
 
-      {result && <ResultPanel result={result} onAgain={start} onNext={onRegenerate} />}
+      {result && (
+        <ResultPanel
+          result={result}
+          onAgain={start}
+          onNext={onRegenerate}
+          repeat={result.takeIndex > 1}
+          curtain={curtainMode(settings.curtain)}
+        />
+      )}
     </div>
   );
 }
 
-function ResultPanel({ result, onAgain, onNext }) {
+function ResultPanel({ result, onAgain, onNext, repeat, curtain }) {
   const pct = (x) => `${Math.round(x * 100)}%`;
   const timing = result.meanSignedTiming;
   return (
@@ -316,6 +357,13 @@ function ResultPanel({ result, onAgain, onNext }) {
         <button type="button" className="sr-btn sr-btn--primary" onClick={onNext}>Next exercise</button>
         <button type="button" className="sr-btn" onClick={onAgain}>Try this one again</button>
       </div>
+      {(repeat || curtain.beats !== null) && (
+        <p className="sr-result-note">
+          {curtain.beats !== null
+            ? `Curtain take (${curtain.label}) — tracked under look-ahead, and it does not move your skill map or level.`
+            : 'Replay of music you have already seen, so it counts at half weight and cannot advance your level.'}
+        </p>
+      )}
     </section>
   );
 }

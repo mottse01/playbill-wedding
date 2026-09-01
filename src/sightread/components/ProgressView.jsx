@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react';
 import { SKILLS } from '../core/grader.js';
 import { recentAverage, weakestSkills } from '../core/adaptive.js';
 import { levelById } from '../core/levels.js';
+import { CURTAIN_MODES } from '../core/curtain.js';
 import { exportAll, importAll } from '../core/storage.js';
 
 // The diagnostics page. This is the answer to "why am I still bad at this?" —
@@ -16,7 +17,8 @@ export default function ProgressView({ profile, onDrill, onReset, onReload }) {
   const level = levelById(profile.level);
 
   const pitchTally = useMemo(() => aggregatePitches(profile), [profile]);
-  const history = profile.history.slice(-40);
+  // Replays and curtain takes are not sight-reads; charting them flatters the trend.
+  const history = profile.history.filter((h) => !h.repeat && !h.curtain).slice(-40);
 
   return (
     <div className="sr-progress">
@@ -89,6 +91,27 @@ export default function ProgressView({ profile, onDrill, onReset, onReload }) {
             })}
           </div>
         )}
+      </section>
+
+      <section className="sr-panel">
+        <h3>Look-ahead</h3>
+        <p className="sr-hint">
+          How far ahead of your hands you can read. The curtain hides the music as you reach it,
+          so the only way through is to have read it already. These takes are kept separate from
+          your skill map — the curtain measures reading fluency, not whether you know the notes.
+        </p>
+        <div className="sr-lookahead">
+          {CURTAIN_MODES.filter((m) => m.beats !== null).map((m) => {
+            const v = (profile.lookAhead || {})[m.id];
+            return (
+              <div key={m.id} className={`sr-look${v ? '' : ' is-untried'}`}>
+                <div className="sr-look-label">{m.label}</div>
+                <div className="sr-look-score">{v ? v.best : '—'}</div>
+                <div className="sr-look-detail">{v ? `best of ${v.takes}` : 'not tried'}</div>
+              </div>
+            );
+          })}
+        </div>
       </section>
 
       <section className="sr-panel">

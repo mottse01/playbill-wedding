@@ -83,6 +83,8 @@ it that you have never seen.
 | Feedback that does not say *what* to fix | Fifteen tracked skills — treble notes, bass notes, ledger lines, accidentals, steps, skips, leaps, six rhythm families, hands-together — each note tagged with the skills it exercises, and a per-note-name accuracy heatmap |
 | Levels that ignore diagnosis | Weak skills bend the generator: ledger-line trouble widens the tessitura, dotted-rhythm trouble guarantees dotted cells, accidental trouble biases toward keys with more of them |
 | Range control that does not work | Explicit per-hand range sliders in staff steps, so ledger lines can be dialled in deliberately |
+| Nothing forces the eye ahead of the hands | A look-ahead curtain: an opaque card follows the playhead and hides the music as you reach it, adjustable from "no looking back" to "a full bar ahead". It has its own progression, separate from the skill map, because it measures reading fluency rather than note knowledge |
+| A replay flatters the measurement | Only a first read of new music can advance a level; replays are detected across reloads and shared links, and count at half weight |
 | Assignments need accounts | Every exercise is a seed. A six-character code (also in the URL) reproduces the exact same music for anyone, with no account on either end |
 | Paywalls | Runs entirely in the browser; progress lives in `localStorage` and exports to JSON |
 
