@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Staff from './Staff.jsx';
+import Score from './Score.jsx';
 import Keyboard from './Keyboard.jsx';
 import TimingStrip from './TimingStrip.jsx';
-import { curtainAt, engrave, playheadAt } from '../core/engrave.js';
 import { createGrader } from '../core/grader.js';
 import { TPQ, keyLabel } from '../core/theory.js';
 import { audioContext, now, playPianoNote, scheduleCountIn, startPlayback } from '../core/audio.js';
 import { seedToCode } from '../core/rng.js';
+import { warmUp } from '../core/verovio.js';
+import { toMusicXml } from '../core/musicxml.js';
 import { CURTAIN_MODES, curtainMode, curtainOffsetTicks } from '../core/curtain.js';
 
 /**
@@ -35,11 +36,6 @@ export default function PracticeView({
   const playbackRef = useRef(null);
   const takeStartRef = useRef(0);
   const takeCountRef = useRef(0);
-
-  const layout = useMemo(
-    () => engrave(score, { widthSpaces: 92, scale: settings.scale, showFingerings: settings.showFingerings }),
-    [score, settings.scale, settings.showFingerings],
-  );
 
   const secPerTick = 60 / score.tempo / TPQ;
 
@@ -153,6 +149,9 @@ export default function PracticeView({
 
   useEffect(() => () => stopEverything(), [stopEverything]);
 
+  // Fetch the engraver ahead of time so the first exercise appears promptly.
+  useEffect(() => { warmUp(); }, []);
+
   const handleNoteOn = useCallback((midiNote) => {
     setHeld((prev) => new Set(prev).add(midiNote));
     if (settings.keySound !== false) playPianoNote(now(), midiNote, 0.6, 0.42);
@@ -175,19 +174,16 @@ export default function PracticeView({
     });
   }, [midi, handleNoteOn, handleNoteOff]);
 
-  const playhead = (phase === 'playing' || listening) && tick >= 0 && tick <= score.totalTicks
-    ? playheadAt(layout, tick)
-    : null;
+  const running = (phase === 'playing' || listening) && tick >= 0 && tick <= score.totalTicks;
+  const playheadTick = running ? tick : null;
 
   // Not during the count-in (you are meant to read the opening bar then), not
   // during reference playback, and never once the take is over — the review is
   // the point.
-  const curtain = useMemo(() => {
-    if (phase !== 'playing' || tick < 0) return null;
-    const offset = curtainOffsetTicks(settings.curtain, score.ts);
-    if (offset === null) return null;
-    return curtainAt(layout, tick + offset);
-  }, [phase, tick, settings.curtain, layout, score.ts]);
+  const curtainOffset = curtainOffsetTicks(settings.curtain, score.ts);
+  const curtainTick = phase === 'playing' && tick >= 0 && curtainOffset !== null
+    ? tick + curtainOffset
+    : null;
 
   const range = useMemo(() => {
     let lo = 127;
@@ -225,11 +221,12 @@ export default function PracticeView({
         </div>
 
         <div className={`sr-scorearea${phase === 'countin' ? ' is-countin' : ''}`}>
-          <Staff
-            layout={layout}
+          <Score
+            score={score}
+            showFingerings={settings.showFingerings}
             noteStates={settings.colourNotes ? noteStates : null}
-            playhead={playhead}
-            curtain={curtain}
+            tick={playheadTick}
+            curtainTick={curtainTick}
           />
           {phase === 'countin' && (
             <div className="sr-countin" aria-live="polite">{countdown}</div>
@@ -253,6 +250,11 @@ export default function PracticeView({
             New exercise
           </button>
           <button type="button" className="sr-btn sr-btn--ghost" onClick={() => window.print()}>Print</button>
+          <button
+            type="button" className="sr-btn sr-btn--ghost"
+            title="Open this exercise in MuseScore, Finale or Sibelius"
+            onClick={() => downloadMusicXml(score, settings.showFingerings)}
+          >Export</button>
         </div>
 
         <div className="sr-transport-settings">
@@ -370,6 +372,17 @@ function ResultPanel({ result, onAgain, onNext, repeat, curtain }) {
       )}
     </section>
   );
+}
+
+/** Hand the exercise off to real notation software. */
+function downloadMusicXml(score, showFingerings) {
+  const blob = new Blob([toMusicXml(score, { showFingerings })], { type: 'application/vnd.recordare.musicxml+xml' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${score.title.replace(/[^\w]+/g, '-').toLowerCase()}.musicxml`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 /** How quickly a wrong or dropped note stopped costing you the notes after it. */

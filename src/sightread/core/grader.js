@@ -4,8 +4,8 @@
 // the other half of the loop: it matches what you actually played against what
 // was written, and attributes every miss to a *skill*, so practice can be aimed.
 
-import { TPQ, keyAlterations, pitchClassName } from './theory.js';
-import { diaToY, noteKey } from './engrave.js';
+import { TPQ, diaToY, keyAlterations, pitchClassName } from './theory.js';
+import { xmlNoteId } from './musicxml.js';
 import { expectedEvents } from './generator.js';
 
 export const SKILLS = [
@@ -67,7 +67,8 @@ export function analyseEvents(score) {
     return {
       ...e,
       index: i,
-      key: noteKey(e.hand, e.onset, e.midi),
+      // Same id the MusicXML carries, so the renderer can colour this note.
+      key: xmlNoteId(e.hand, e.onset, e.midi),
       skills: [...skills],
       pitchClass: pitchClassName(e.pitch),
     };
@@ -148,7 +149,7 @@ export function createGrader(score, { startTime, toleranceScale = 1 } = {}) {
   const goodTiming = Math.max(0.09, beatSec * 0.22) * toleranceScale;
 
   const played = [];
-  const states = {}; // noteKey -> 'correct' | 'late' | 'wrong'
+  const states = {}; // note id -> 'correct' | 'late' | 'wrong' | 'missed'
   let extras = 0;
 
   function noteOn(midi, time) {

@@ -156,6 +156,15 @@ export function chordLabel(key, chord) {
 
 export const CLEF_MIDDLE_DIA = { treble: 34, bass: 22 }; // B4 and D3 sit on the middle line
 
+/**
+ * Vertical staff position, in staff spaces from the top line, for a diatonic
+ * index. 0 is the top line and 4 the bottom, so anything outside that range
+ * needs ledger lines.
+ */
+export function diaToY(clef, dia) {
+  return 2 - (dia - CLEF_MIDDLE_DIA[clef]) / 2;
+}
+
 export function clamp(n, lo, hi) {
   return Math.max(lo, Math.min(hi, n));
 }

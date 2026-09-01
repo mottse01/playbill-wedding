@@ -158,31 +158,31 @@ body {
   pointer-events: none;
 }
 
-.sr-score { display: block; overflow: visible; }
-.sr-staff line { stroke: #2b3040; stroke-width: 0.1; }
-.sr-ledger { stroke: #2b3040; stroke-width: 0.13; }
-.sr-barline { stroke: #2b3040; stroke-width: 0.14; }
-.sr-stem { stroke: #14161c; stroke-width: 0.14; stroke-linecap: round; }
-.sr-brace { fill: none; stroke: #14161c; stroke-width: 0.32; stroke-linecap: round; }
-.sr-ink { fill: #14161c; }
-.sr-ink-text { fill: #14161c; }
-.sr-slur { fill: none; stroke: #14161c; stroke-width: 0.11; }
-.sr-head { fill: #14161c; }
-.sr-head-hole { fill: var(--paper); }
-.sr-head--correct { fill: var(--good); }
-.sr-head--correct .sr-head-hole { fill: var(--paper); }
-.sr-head--late { fill: var(--warn); }
-.sr-head--wrong { fill: var(--bad); }
-.sr-head--missed { fill: #b9bfcc; }
-.sr-timesig text { fill: #14161c; font-size: 2.6px; font-weight: 700; font-family: Inter, sans-serif; }
-.sr-measure-number { fill: #9aa1b1; font-size: 1.4px; font-family: Inter, sans-serif; }
-.sr-dynamic { fill: #14161c; font-size: 2.1px; font-style: italic; font-weight: 700; font-family: Georgia, serif; }
-.sr-fingering { fill: #2f5fd0; font-size: 1.5px; font-weight: 600; font-family: Inter, sans-serif; }
-.sr-articulation { fill: #14161c; font-size: 2.2px; font-weight: 700; font-family: Inter, sans-serif; }
-.sr-tuplet { fill: #14161c; font-size: 1.5px; font-style: italic; font-family: Georgia, serif; }
-.sr-playhead { fill: var(--accent); opacity: 0.28; }
-.sr-curtain rect { fill: #e7e4da; }
-.sr-curtain-edge { stroke: var(--accent); stroke-width: 0.16; opacity: 0.75; }
+.sr-score { position: relative; }
+.sr-score-host svg { width: 100%; height: auto; display: block; }
+.sr-score-host { color: #14161c; }
+
+/* Verovio paints with `currentColor` where it can; pin the rest to ink. */
+.sr-score-host g.note, .sr-score-host g.rest, .sr-score-host g.clef,
+.sr-score-host g.keySig, .sr-score-host g.meterSig, .sr-score-host g.dir,
+.sr-score-host g.dynam, .sr-score-host g.artic { fill: #14161c; }
+.sr-score-host .staff path, .sr-score-host .barLine path,
+.sr-score-host .ledgerLines path, .sr-score-host .stem path,
+.sr-score-host .beam polygon, .sr-score-host .slur path,
+.sr-score-host .tie path { fill: #14161c; stroke: #14161c; }
+
+.sr-score-overlay {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none;
+}
+.sr-curtain-rect { fill: #e7e4da; }
+.sr-curtain-line { stroke: var(--accent); stroke-width: 0.14; opacity: 0.75; }
+.sr-playhead-rect { fill: var(--accent); opacity: 0.28; }
+
+.sr-score-loading, .sr-score-error {
+  padding: 28px 4px; font-size: 13px; color: #8b93a7;
+}
+.sr-score-error { color: var(--bad); }
 
 /* ---------- transport ---------- */
 

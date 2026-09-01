@@ -71,6 +71,19 @@ const ROWS = [
     us: 'A six-character code. No accounts on either end',
   },
   {
+    feature: 'Notation quality',
+    srf: 'Publication-grade; engraving is its core competence',
+    tree: 'Clean rendering of real published editions',
+    us: 'Engraved by Verovio with Bravura — the engine behind scholarly editions',
+  },
+  {
+    feature: 'Getting the music out',
+    srf: 'Print and PDF',
+    tree: 'Not the focus',
+    us: 'Print, or export MusicXML into MuseScore, Finale or Sibelius',
+    us_win: true,
+  },
+  {
     feature: 'Printing',
     srf: 'Yes — a core feature',
     tree: 'Not the focus',
