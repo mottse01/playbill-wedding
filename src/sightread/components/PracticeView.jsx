@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Staff from './Staff.jsx';
 import Keyboard from './Keyboard.jsx';
+import TimingStrip from './TimingStrip.jsx';
 import { curtainAt, engrave, playheadAt } from '../core/engrave.js';
 import { createGrader } from '../core/grader.js';
 import { TPQ, keyLabel } from '../core/theory.js';
@@ -329,6 +330,7 @@ export default function PracticeView({
 function ResultPanel({ result, onAgain, onNext, repeat, curtain }) {
   const pct = (x) => `${Math.round(x * 100)}%`;
   const timing = result.meanSignedTiming;
+  const rec = result.recovery;
   return (
     <section className="sr-result" aria-live="polite">
       <div className="sr-result-score">
@@ -352,7 +354,9 @@ function ResultPanel({ result, onAgain, onNext, repeat, curtain }) {
           value={timing == null ? '—' : `${timing > 0 ? '+' : ''}${Math.round(timing * 1000)} ms`}
           detail={timing == null ? '' : timing > 0.02 ? 'you tend to drag' : timing < -0.02 ? 'you tend to rush' : 'dead centre'}
         />
+        <Metric label="Recovery" value={recoveryValue(rec)} detail={recoveryDetail(rec)} />
       </div>
+      <TimingStrip result={result} />
       <div className="sr-result-actions">
         <button type="button" className="sr-btn sr-btn--primary" onClick={onNext}>Next exercise</button>
         <button type="button" className="sr-btn" onClick={onAgain}>Try this one again</button>
@@ -366,6 +370,24 @@ function ResultPanel({ result, onAgain, onNext, repeat, curtain }) {
       )}
     </section>
   );
+}
+
+/** How quickly a wrong or dropped note stopped costing you the notes after it. */
+function recoveryValue(rec) {
+  if (!rec || rec.episodes === 0) return 'clean';
+  // Every slip ran to the end of the take without the line steadying again.
+  if (rec.meanNotes == null) return 'never';
+  const n = Math.round(rec.meanNotes * 10) / 10;
+  return `${n} ${n === 1 ? 'note' : 'notes'}`;
+}
+
+function recoveryDetail(rec) {
+  if (!rec || rec.episodes === 0) return 'no slips to recover from';
+  if (rec.meanNotes == null) return 'the line never steadied again';
+  const parts = [`${rec.episodes} ${rec.episodes === 1 ? 'slip' : 'slips'}`];
+  if (rec.worstNotes != null) parts.push(`worst ${rec.worstNotes}`);
+  if (rec.unrecovered) parts.push(`${rec.unrecovered} never recovered`);
+  return parts.join(' · ');
 }
 
 function Metric({ label, value, detail }) {

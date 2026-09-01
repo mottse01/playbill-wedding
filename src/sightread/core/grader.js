@@ -74,6 +74,65 @@ export function analyseEvents(score) {
   });
 }
 
+// A run of this many clean attacks counts as being back in control.
+const STABLE_RUN = 2;
+
+/**
+ * How long a mistake derails you.
+ *
+ * Accuracy alone hides the thing that separates a sight-reader from a
+ * practiser: not whether you slip, but whether the slip takes the next four
+ * notes down with it. Attacks (chords count once) are walked in order, and each
+ * run of trouble is measured from its first bad attack to the point where two
+ * clean ones in a row resume.
+ *
+ * "Bad" here means a wrong or dropped note, deliberately *not* a late one.
+ * Playing steadily behind the beat is a tempo problem, already reported as
+ * timing bias; counting it here would mark a player who is merely slow as
+ * permanently derailed, which is both wrong and useless to them.
+ */
+function analyseRecovery(expected) {
+  const byOnset = new Map();
+  for (const e of expected) {
+    const m = e.matched;
+    const good = Boolean(m && !m.wrongPitch);
+    // A chord is only as good as its worst note.
+    byOnset.set(e.onset, (byOnset.get(e.onset) ?? true) && good);
+  }
+  const attacks = [...byOnset.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([onset, good]) => ({ onset, good }));
+
+  const episodes = [];
+  let start = null;
+  let clean = 0;
+
+  attacks.forEach((a, i) => {
+    if (a.good) {
+      clean += 1;
+      if (start !== null && clean >= STABLE_RUN) {
+        // Recovered: the stable run began `clean - 1` attacks back.
+        episodes.push({ start, end: i - (STABLE_RUN - 1), recovered: true });
+        start = null;
+      }
+    } else {
+      clean = 0;
+      if (start === null) start = i;
+    }
+  });
+  if (start !== null) episodes.push({ start, end: attacks.length, recovered: false });
+
+  const lengths = episodes.filter((e) => e.recovered).map((e) => e.end - e.start);
+  const unrecovered = episodes.filter((e) => !e.recovered).length;
+
+  return {
+    episodes: episodes.length,
+    unrecovered,
+    meanNotes: lengths.length ? lengths.reduce((a, b) => a + b, 0) / lengths.length : null,
+    worstNotes: lengths.length ? Math.max(...lengths) : null,
+  };
+}
+
 /**
  * Stateful matcher. Feed it note-on events with an audio-clock timestamp;
  * ask for `summary()` when the take is over.
@@ -169,6 +228,23 @@ export function createGrader(score, { startTime, toleranceScale = 1 } = {}) {
       if (pitchOk) pitchTally[e.pitchClass].correct += 1;
     }
 
+    // Every expected note in time order, with the timing error where we have
+    // one. This is what the per-note timing strip draws.
+    const timeline = expected.map((e) => {
+      const m = e.matched;
+      let verdict;
+      if (!m) verdict = 'missed';
+      else if (m.wrongPitch) verdict = 'wrong';
+      else if (!m.ok) verdict = 'timing';
+      else verdict = 'correct';
+      return {
+        onset: e.onset,
+        hand: e.hand,
+        delta: m && !m.wrongPitch ? m.delta : null,
+        verdict,
+      };
+    });
+
     const total = expected.length || 1;
     const pitchAccuracy = correct / total;
     const rhythmAccuracy = deltaCount ? (deltaCount - timingOff) / total : 0;
@@ -184,6 +260,13 @@ export function createGrader(score, { startTime, toleranceScale = 1 } = {}) {
       skills: skillTally,
       pitches: pitchTally,
       played,
+      timeline,
+      recovery: analyseRecovery(expected),
+      // Scales the timing strip so takes are comparable to each other.
+      window,
+      goodTiming,
+      totalTicks: score.totalTicks,
+      barTicks: score.ts.ticks,
       score: Math.round(overall * 100),
     };
   }

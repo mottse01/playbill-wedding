@@ -99,7 +99,7 @@ export default function App() {
         elapsedSec,
         takeIndex,
         curtain,
-        meta: { pitches: summary.pitches },
+        meta: { pitches: summary.pitches, recovery: summary.recovery },
       });
       if (promoted) setToast({ kind: 'up', text: `Level ${next.level} unlocked — ${levelById(next.level).name}` });
       else if (demoted) setToast({ kind: 'down', text: `Stepping back to level ${next.level} to rebuild.` });

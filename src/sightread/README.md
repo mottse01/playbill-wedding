@@ -37,6 +37,7 @@ components/
   ProgressView.jsx  skill map, note heatmap, score history
   PathView.jsx      the graded path
   Keyboard.jsx      on-screen / computer-keyboard piano input
+  TimingStrip.jsx   per-note timing chart shown after a take
   CompareView.jsx   how it stacks up against the incumbents
 ```
 
@@ -54,6 +55,11 @@ components/
   shapes, so the notation degrades gracefully if the font is unavailable.
 - **Timing uses the audio clock**, not `performance.now()` and not MIDI
   timestamps, so playback, metronome and grading all share one time base.
+- **Recovery counts pitch errors, not lateness.** A wrong or dropped note opens
+  an episode; two clean attacks in a row close it. Notes that are merely late
+  deliberately do not count, because a player who is steadily behind the beat
+  has a tempo problem (already reported as timing bias), not a derailment —
+  counting lag here marked steady-but-slow players as permanently derailed.
 - **Three kinds of take are scored differently**, because they measure
   different things. A first read of new music is the real sight-reading
   measurement and the only one that can advance a level. A replay is

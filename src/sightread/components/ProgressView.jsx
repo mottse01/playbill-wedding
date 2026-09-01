@@ -17,6 +17,7 @@ export default function ProgressView({ profile, onDrill, onReset, onReload }) {
   const level = levelById(profile.level);
 
   const pitchTally = useMemo(() => aggregatePitches(profile), [profile]);
+  const recovery = useMemo(() => aggregateRecovery(profile), [profile]);
   // Replays and curtain takes are not sight-reads; charting them flatters the trend.
   const history = profile.history.filter((h) => !h.repeat && !h.curtain).slice(-40);
 
@@ -27,6 +28,15 @@ export default function ProgressView({ profile, onDrill, onReset, onReload }) {
         <Stat label="Last 10 takes" value={avg == null ? '—' : avg} detail={avg == null ? 'no takes yet' : 'average score'} />
         <Stat label="Day streak" value={profile.streak.count || 0} detail={profile.streak.count ? 'keep it going' : 'start today'} />
         <Stat label="Notes read" value={profile.totals.notes.toLocaleString()} detail={`${Math.round(profile.totals.minutes)} minutes`} />
+        <Stat
+          label="Recovery"
+          value={recovery.mean == null ? '—' : `${Math.round(recovery.mean * 10) / 10}`}
+          detail={recovery.mean == null
+            ? (recovery.takes ? 'no slips recovered from yet' : 'notes to get back on track')
+            : `notes after a wrong note${recovery.unrecovered
+              ? ` · ${recovery.unrecovered} ${recovery.unrecovered === 1 ? 'take' : 'takes'} never recovered`
+              : ''}`}
+        />
       </section>
 
       {weak.length > 0 && (
@@ -169,6 +179,20 @@ function aggregatePitches(profile) {
     }
   }
   return out;
+}
+
+/**
+ * Recovery across takes. Only genuine first reads count: a replay is not a
+ * sight-read, and a curtain take is expected to derail you more often.
+ */
+function aggregateRecovery(profile) {
+  const takes = profile.history.filter((h) => !h.repeat && !h.curtain && h.meta?.recovery);
+  const means = takes.map((h) => h.meta.recovery.meanNotes).filter((n) => n != null);
+  return {
+    takes: takes.length,
+    mean: means.length ? means.reduce((a, b) => a + b, 0) / means.length : null,
+    unrecovered: takes.filter((h) => h.meta.recovery.unrecovered > 0).length,
+  };
 }
 
 function Stat({ label, value, detail }) {
